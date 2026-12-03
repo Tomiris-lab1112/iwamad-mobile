@@ -7,8 +7,7 @@ import {
   ref,
   serverTimestamp,
 } from 'firebase/database';
-import { Platform } from 'react-native';
-import { db } from './firebase';
+import { auth, db } from './firebase';
 
 export type ChatMessage = {
   id: string;
@@ -18,17 +17,20 @@ export type ChatMessage = {
   deviceId: string;
 };
 
-const MY_NAME = 'Tomiris';
-
-export const AUTHOR = `${MY_NAME} (${Platform.OS})`;
-
 // A new random ID every time the app starts
 export const DEVICE_ID =
   'd-' + Math.random().toString(36).slice(2, 10);
 
 export function sendMessage(eventId: number, text: string) {
+  const user = auth.currentUser;
+
+  if (!user || !user.email) {
+    throw new Error('Sign in to chat');
+  }
+
   return push(ref(db, `chats/${eventId}/messages`), {
-    author: AUTHOR,
+    uid: user.uid,
+    author: user.email.split('@')[0],
     text,
     sentAt: serverTimestamp(),
     deviceId: DEVICE_ID,

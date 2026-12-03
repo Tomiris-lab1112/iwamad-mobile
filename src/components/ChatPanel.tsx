@@ -6,9 +6,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { router } from 'expo-router';
 import { sendMessage } from '../lib/chat';
 import { useChat } from '../hooks/useChat';
 import { askNotificationPermission } from '../lib/notifications';
+import { useAuth } from '../context/AuthContext';
 
 type Props = {
   eventId: number;
@@ -21,7 +23,10 @@ export default function ChatPanel({
 }: Props) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+
   const { messages, status } = useChat(eventId, eventTitle);
+  const { user, status: authStatus } = useAuth();
 
   useEffect(() => {
     void askNotificationPermission();
@@ -30,15 +35,17 @@ export default function ChatPanel({
   async function handleSend() {
     const trimmed = text.trim();
 
-    if (!trimmed || sending) return;
+    if (!trimmed || sending || !user) return;
 
     setSending(true);
+    setSendError('');
 
     try {
       await sendMessage(eventId, trimmed);
       setText('');
     } catch (error) {
       console.error('Failed to send message:', error);
+      setSendError('Could not send message. Try again.');
     } finally {
       setSending(false);
     }
@@ -48,35 +55,54 @@ export default function ChatPanel({
     <View style={styles.container}>
       <Text style={styles.heading}>Live chat</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Write a message"
-        value={text}
-        onChangeText={setText}
-        maxLength={200}
-      />
+      {authStatus === 'loading' ? (
+        <Text style={styles.info}>Checking sign-in</Text>
+      ) : user ? (
+        <>
+          <TextInput
+            style={styles.input}
+            placeholder="Write a message"
+            value={text}
+            onChangeText={setText}
+            maxLength={200}
+          />
 
-      <Pressable
-        style={[
-          styles.button,
-          (!text.trim() || sending) && styles.disabled,
-        ]}
-        onPress={handleSend}
-        disabled={!text.trim() || sending}
-      >
-        <Text style={styles.buttonText}>Send</Text>
-      </Pressable>
+          <Pressable
+            style={[
+              styles.button,
+              (!text.trim() || sending) && styles.disabled,
+            ]}
+            onPress={handleSend}
+            disabled={!text.trim() || sending}
+          >
+            <Text style={styles.buttonText}>Send</Text>
+          </Pressable>
+
+          {sendError ? (
+            <Text style={styles.error}>{sendError}</Text>
+          ) : null}
+        </>
+      ) : (
+        <Pressable
+          style={styles.button}
+          onPress={() => router.push('/login')}
+        >
+          <Text style={styles.buttonText}>
+            Sign in to chat
+          </Text>
+        </Pressable>
+      )}
 
       {status === 'connecting' && (
-        <Text>Connecting...</Text>
+        <Text style={styles.info}>Connecting...</Text>
       )}
 
       {status === 'error' && (
-        <Text>No messages yet</Text>
+        <Text style={styles.info}>No messages yet</Text>
       )}
 
       {status === 'live' && messages.length === 0 && (
-        <Text>No messages yet</Text>
+        <Text style={styles.info}>No messages yet</Text>
       )}
 
       {status === 'live' &&
@@ -94,9 +120,9 @@ const styles = StyleSheet.create({
     marginTop: 20,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#CBD5E1',
     borderRadius: 8,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
   },
   heading: {
     fontSize: 20,
@@ -106,29 +132,40 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 44,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#CBD5E1',
     borderRadius: 8,
     paddingHorizontal: 12,
     marginBottom: 10,
   },
   button: {
     minHeight: 44,
-    backgroundColor: '#2563eb',
+    backgroundColor: '#2563EB',
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
+    paddingHorizontal: 12,
   },
   disabled: {
     opacity: 0.5,
   },
   buttonText: {
-    color: '#fff',
+    color: '#FFFFFF',
     fontWeight: 'bold',
+    fontSize: 15,
   },
   message: {
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#E2E8F0',
+    color: '#1E293B',
+  },
+  info: {
+    color: '#64748B',
+    marginBottom: 10,
+  },
+  error: {
+    color: '#DC2626',
+    marginBottom: 10,
   },
 });
