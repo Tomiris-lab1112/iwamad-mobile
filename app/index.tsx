@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../src/context/AuthContext';
 
 export default function HomeScreen() {
+  const broken: number = 'text';
   const [likes, setLikes] = useState(0);
   const { user, status } = useAuth();
 
