@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   loadSavedIds,
   saveSavedIds,
@@ -11,16 +11,14 @@ export function useSavedIds() {
     loadSavedIds().then(setSavedIds);
   }, []);
 
-  function toggleSaved(id: number) {
-    setSavedIds((previous) => {
-      const next = previous.includes(id)
-        ? previous.filter((x) => x !== id)
-        : [...previous, id];
-
+  const toggleSaved = useCallback(
+    (id: number) => {
+      const next = savedIds.includes(id) ? savedIds.filter((x) => x !== id) : [...savedIds, id];
+      setSavedIds(next);
       saveSavedIds(next);
-      return next;
-    });
-  }
+    },
+    [savedIds],
+  );
 
   return { savedIds, toggleSaved };
 }

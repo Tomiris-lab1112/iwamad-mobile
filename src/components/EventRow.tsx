@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
@@ -9,23 +9,19 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { CampusEvent } from '../data/events';
 
-type Props = {
+type EventRowProps = {
   event: CampusEvent;
-  saved?: boolean;
-  onPress: () => void;
-  onLongPress: () => void;
+  saved: boolean;
+  onOpen: (id: number) => void;
+  onToggleSaved: (id: number) => void;
 };
 
-export default function EventRow({
-  event,
-  saved = false,
-  onPress,
-  onLongPress,
-}: Props) {
+// memo: skip the render when every prop is the same as last time.
+export const EventRow = memo(function EventRow({ event, saved, onOpen, onToggleSaved }: EventRowProps) {
   const swipeRef = useRef<any>(null);
 
   function handleSave() {
-    onLongPress();
+    onToggleSaved(event.id);
     swipeRef.current?.close();
   }
 
@@ -58,8 +54,8 @@ export default function EventRow({
         renderRightActions={renderRightActions}
       >
         <Pressable
-          onPress={onPress}
-          onLongPress={onLongPress}
+          onPress={() => onOpen(event.id)}
+          onLongPress={() => onToggleSaved(event.id)}
           style={({ pressed }) => [
             styles.card,
             pressed && styles.cardPressed,
@@ -83,7 +79,7 @@ export default function EventRow({
       </Swipeable>
     </Animated.View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {
